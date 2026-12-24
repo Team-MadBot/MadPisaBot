@@ -39,8 +39,7 @@ async def main():
             await process_births(session, utc_now())
         dispatcher = create_dispatcher(database)
         workers.append(asyncio.create_task(birth_worker(database, bot), name="birth-worker"))
-        if random_org_api_key:
-            workers.append(asyncio.create_task(random.refill(random_org_api_key), name="random-org"))
+        workers.append(asyncio.create_task(random.refill(random_org_api_key), name="random-org"))
         await dispatcher.start_polling(bot, close_bot_session=False)
     finally:
         for worker in workers:

@@ -14,7 +14,35 @@ class RandomOrgError(Exception):
     """A safe diagnostic without the API key or server-provided text."""
 
 
+async def fetch_public_bits(session: aiohttp.ClientSession) -> int:
+    # The public API shares a quota across the entire IP address.
+    while True:
+        async with session.get("https://www.random.org/quota/?format=plain", allow_redirects=False) as response:
+            response.raise_for_status()
+            quota = int(await response.text())
+        if quota >= 0:
+            break
+        logger.warning("Квота RANDOM.ORG исчерпана, следующая проверка через 10 минут")
+        await asyncio.sleep(600)
+
+    params = {
+        "num": BATCH_BITS // 8, "min": 0, "max": 255, "col": 1,
+        "base": 10, "format": "plain", "rnd": "new",
+    }
+    async with session.get(
+        "https://www.random.org/integers/", params=params, allow_redirects=False,
+    ) as response:
+        response.raise_for_status()
+        raw = bytes(map(int, (await response.text()).split()))
+    if len(raw) * 8 != BATCH_BITS:
+        raise RandomOrgError("некорректный размер данных")
+    return int.from_bytes(raw, "big")
+
+
 async def fetch_bits(session: aiohttp.ClientSession, api_key: str) -> tuple[int, float]:
+    if not api_key:
+        return await fetch_public_bits(session), 0
+
     payload = {
         "jsonrpc": "2.0",
         "method": "generateBlobs",
@@ -63,7 +91,9 @@ class GameRandom(SystemRandom):
 
     async def refill(self, api_key: str):
         retry = 60
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=5)) as session:
+        timeout = aiohttp.ClientTimeout(total=5 if api_key else 120)
+        headers = {"User-Agent": "MadPisaBot (+https://github.com/Team-MadBot/MadPisaBot)"}
+        async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
             while True:
                 await self._refill.wait()
                 try:
