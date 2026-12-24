@@ -1,10 +1,9 @@
-import random
-
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.db.models import Child, FamilyRequest, Marriage, MarriageMember, Player, Pregnancy
 from bot.services.common import GameError, get_player, player_name
+from bot.services.random_org import random
 from bot.time import (
     HOUR, POSTPARTUM_COOLDOWN, PREGNANCY_DURATION, REQUEST_DURATION,
     availability, duration, moscow_time,
@@ -199,7 +198,7 @@ async def sex(session: AsyncSession, marriage: Marriage, now: float) -> str:
         result += "\nУ супруга с меньшим размером уже есть беременность."
     elif carrier.pregnancy_available_at > now:
         result += f"\nДля новой беременности ещё действует пауза после родов: {availability(carrier.pregnancy_available_at, now)}"
-    elif random.random() < 0.25:
+    elif random.randrange(4) == 0:
         session.add(Pregnancy(
             chat_id=marriage.chat_id, marriage_id=marriage.id, carrier_id=carrier.user_id,
             conceived_at=now, due_at=now + PREGNANCY_DURATION, status="active",
