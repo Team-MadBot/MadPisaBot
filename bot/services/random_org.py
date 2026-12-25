@@ -92,7 +92,7 @@ class GameRandom(SystemRandom):
     async def refill(self, api_key: str):
         retry = 60
         timeout = aiohttp.ClientTimeout(total=5 if api_key else 120)
-        headers = {"User-Agent": "MadPisaBot (+https://github.com/Team-MadBot/MadPisaBot)"}
+        headers = {"User-Agent": "MadPisaBot (Linux)"}
         async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
             while True:
                 await self._refill.wait()
