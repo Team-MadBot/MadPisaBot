@@ -1,11 +1,10 @@
-import random
-
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.db.models import Player
 from bot.services.common import get_player, player_name
 from bot.services.family import current_marriage, family_children, family_info
+from bot.services.random_org import random
 from bot.time import DICK_COOLDOWN, availability
 
 
